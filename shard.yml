@@ -1,0 +1,19 @@
+name: kemal-meta
+version: 1.0.0
+
+authors:
+  - Seu Nome <seu.email@example.com>
+
+description: |
+  A comprehensive meta tags management library for Kemal applications
+  with multi-regional and geolocation support.
+
+dependencies:
+  kemal:
+    github: kemalcr/kemal
+
+license: MIT
+
+crystal: 1.0.0
+
+repository: https://github.com/seuusername/kemal-meta
