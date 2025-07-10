@@ -4,11 +4,11 @@ module Kemal::Meta
     property title : String? = nil
     property description : String? = nil
     property keywords : Array(String)? = nil
-    property charset : String? = "utf-8"
+    property charset : String = "utf-8"
 
-    # SEO directives
-    property noindex : Bool | String | Array(String) = false
-    property nofollow : Bool | String | Array(String) = false
+    # SEO directives - CORRIGIDO: tipos mais específicos
+    property noindex : Bool = false
+    property nofollow : String? = nil
     property canonical : String? = nil
 
     # Multi-regional support
@@ -79,6 +79,9 @@ module Kemal::Meta
           when Nil
             @nofollow = nil
           end
+        when "robots"
+          # Handle robots meta tag
+          @nofollow = value.to_s if value
         when "canonical"
           @canonical = value.to_s if value
         when "prev"
@@ -103,36 +106,88 @@ module Kemal::Meta
           when Nil
             @hreflang = {} of String => String
           end
-        when "og"
-          puts "🔍 Processing OG tags: #{value.inspect}"
-          case value
-          when Hash
-            puts "🔍 OG value is Hash, processing..."
-            @og = value.transform_keys(&.to_s).transform_values do |v|
-              puts "🔍 Transforming OG value: #{v.inspect}"
-              case v
-              when Array
-                v.map(&.to_s).as(String | Array(String))
-              when String
-                v.as(String | Array(String))
-              else
-                v.to_s.as(String | Array(String))
-              end
-            end
-            puts "🔍 Final @og after processing: #{@og.inspect}"
-          when Nil
-            @og = {} of String => String | Array(String)
+        when "og", "og_title", "og_description", "og_type", "og_url", "og_image"
+          puts "🔍 Processing OG tags: #{key} = #{value.inspect}"
+          
+          # Handle individual OG properties
+          og_key = case key.to_s
+                   when "og_title"
+                     "title"
+                   when "og_description"
+                     "description"
+                   when "og_type"
+                     "type"
+                   when "og_url"
+                     "url"
+                   when "og_image"
+                     "image"
+                   when "og"
+                     # Handle nested hash
+                     case value
+                     when Hash
+                       puts "🔍 OG value is Hash, processing..."
+                       @og = value.transform_keys(&.to_s).transform_values do |v|
+                         puts "🔍 Transforming OG value: #{v.inspect}"
+                         case v
+                         when Array
+                           v.map(&.to_s).as(String | Array(String))
+                         when String
+                           v.as(String | Array(String))
+                         else
+                           v.to_s.as(String | Array(String))
+                         end
+                       end
+                       puts "🔍 Final @og after processing: #{@og.inspect}"
+                       next
+                     when Nil
+                       @og = {} of String => String | Array(String)
+                       next
+                     end
+                     nil
+                   else
+                     nil
+                   end
+          
+          if og_key && value
+            @og[og_key] = value.to_s.as(String | Array(String))
+            puts "🔍 Set OG[#{og_key}] = #{value.to_s}"
           end
-        when "twitter"
-          puts "🔍 Processing Twitter tags: #{value.inspect}"
-          case value
-          when Hash
-            puts "🔍 Twitter value is Hash, processing..."
-            @twitter = value.transform_keys(&.to_s).transform_values(&.to_s)
-            puts "🔍 Final @twitter after processing: #{@twitter.inspect}"
-          when Nil
-            @twitter = {} of String => String
+          
+        when "twitter", "twitter_card", "twitter_title", "twitter_description", "twitter_image"
+          puts "🔍 Processing Twitter tags: #{key} = #{value.inspect}"
+          
+          # Handle individual Twitter properties
+          twitter_key = case key.to_s
+                        when "twitter_card"
+                          "card"
+                        when "twitter_title"
+                          "title"
+                        when "twitter_description"
+                          "description"
+                        when "twitter_image"
+                          "image"
+                        when "twitter"
+                          # Handle nested hash
+                          case value
+                          when Hash
+                            puts "🔍 Twitter value is Hash, processing..."
+                            @twitter = value.transform_keys(&.to_s).transform_values(&.to_s)
+                            puts "🔍 Final @twitter after processing: #{@twitter.inspect}"
+                            next
+                          when Nil
+                            @twitter = {} of String => String
+                            next
+                          end
+                          nil
+                        else
+                          nil
+                        end
+          
+          if twitter_key && value
+            @twitter[twitter_key] = value.to_s
+            puts "🔍 Set Twitter[#{twitter_key}] = #{value.to_s}"
           end
+          
         when "schema"
           case value
           when Hash
@@ -183,7 +238,7 @@ module Kemal::Meta
       @keywords = other.keywords if other.keywords
       @charset = other.charset if other.charset
       @noindex = other.noindex if other.noindex != false
-      @nofollow = other.nofollow if other.nofollow != false
+      @nofollow = other.nofollow if other.nofollow
       @canonical = other.canonical if other.canonical
       @alternate.merge!(other.alternate)
       @hreflang.merge!(other.hreflang)
@@ -281,23 +336,13 @@ module Kemal::Meta
       directives = [] of String
 
       # Handle noindex
-      case @noindex
-      when true
+      if @noindex
         directives << "noindex"
-      when String
-        directives << @noindex.as(String)
-      when Array(String)
-        directives.concat(@noindex.as(Array(String)))
       end
 
       # Handle nofollow
-      case @nofollow
-      when true
-        directives << "nofollow"
-      when String
-        directives << @nofollow.as(String)
-      when Array(String)
-        directives.concat(@nofollow.as(Array(String)))
+      if @nofollow
+        directives << @nofollow
       end
 
       # Return joined directives or nil if empty
