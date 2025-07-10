@@ -46,12 +46,12 @@ module Kemal::Meta
       @created_at = Time.utc
     end
 
-    def set_meta_tags(tags : Hash | NamedTuple)
+    def set_meta_tags(meta : Hash | NamedTuple)
       @updated_at = Time.utc
-      
-      tags.each do |key, value|
+
+      meta.each do |key, value|
         puts "🔍 Processing key: #{key}, value: #{value.inspect}, type: #{value.class}"
-        
+
         case key.to_s
         when "title"
           @title = value.to_s if value
@@ -108,7 +108,7 @@ module Kemal::Meta
           end
         when "og", "og_title", "og_description", "og_type", "og_url", "og_image"
           puts "🔍 Processing OG tags: #{key} = #{value.inspect}"
-          
+
           # Handle individual OG properties
           og_key = case key.to_s
                    when "og_title"
@@ -147,15 +147,14 @@ module Kemal::Meta
                    else
                      nil
                    end
-          
+
           if og_key && value
             @og[og_key] = value.to_s.as(String | Array(String))
             puts "🔍 Set OG[#{og_key}] = #{value.to_s}"
           end
-          
         when "twitter", "twitter_card", "twitter_title", "twitter_description", "twitter_image"
           puts "🔍 Processing Twitter tags: #{key} = #{value.inspect}"
-          
+
           # Handle individual Twitter properties
           twitter_key = case key.to_s
                         when "twitter_card"
@@ -182,12 +181,11 @@ module Kemal::Meta
                         else
                           nil
                         end
-          
+
           if twitter_key && value
             @twitter[twitter_key] = value.to_s
             puts "🔍 Set Twitter[#{twitter_key}] = #{value.to_s}"
           end
-          
         when "schema"
           case value
           when Hash
@@ -227,7 +225,7 @@ module Kemal::Meta
           end
         end
       end
-      
+
       puts "🔍 Final state - OG: #{@og.inspect}, Twitter: #{@twitter.inspect}"
     end
 
