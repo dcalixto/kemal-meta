@@ -9,7 +9,7 @@ Add this to your application's `shard.yml`:
 ```yaml
 dependencies:
   kemal-meta:
-    github: cry/kemal-meta
+    github: dcalixto/kemal-meta
 ```
 
 Then run:

@@ -7,13 +7,13 @@ module Kemal::Meta
       html = String.build do |str|
         render_basic_tags(str)
         render_seo_tags(str)
+        render_links(str)
         render_og_tags(str)
         render_twitter_tags(str)
         render_geo_tags(str)
         render_schema_tags(str)
         render_custom_tags(str)
       end
-
       html
     end
 
@@ -32,13 +32,44 @@ module Kemal::Meta
       end
 
       # Description
-      if description = build_description
+      if description = @collection.description
+        description = apply_limit(description, @config.description_limit)
         str << %(<meta name="description" content="#{escape_html(description)}">\n)
       end
 
       # Keywords
-      if keywords = build_keywords
-        str << %(<meta name="keywords" content="#{escape_html(keywords)}">\n)
+      if keywords = @collection.keywords
+        keywords_str = build_keywords(keywords)
+        str << %(<meta name="keywords" content="#{escape_html(keywords_str)}">\n)
+      end
+    end
+
+    private def render_seo_tags(str)
+      # Robots directives
+      robots = build_robots_directive
+      if !robots.empty?
+        str << %(<meta name="robots" content="#{escape_html(robots)}">\n)
+      end
+    end
+
+    private def render_links(str)
+      # Canonical
+      if canonical = @collection.canonical
+        str << %(<link rel="canonical" href="#{escape_html(canonical)}">\n)
+      end
+
+      # Alternate and hreflang
+      @collection.all_alternates.each do |lang, url|
+        str << %(<link rel="alternate" hreflang="#{escape_html(lang)}" href="#{escape_html(url)}">\n)
+      end
+
+      # Pagination
+      if prev = @collection.prev
+        str << %(<link rel="prev" href="#{escape_html(prev)}">\n)
+      end
+
+      if next_url = @collection.next
+        str << %(<link rel="next" href="#{escape_html(next_url)}">\n)
       end
 
       # Favicon
@@ -52,126 +83,68 @@ module Kemal::Meta
       end
     end
 
-    private def render_seo_tags(str)
-      # Robots directives
-      robots = build_robots_directive
-      unless robots.empty?
-        str << %(<meta name="robots" content="#{robots}">\n)
-      end
-
-      # Canonical URL
-      if canonical = @collection.canonical
-        str << %(<link rel="canonical" href="#{escape_html(canonical)}">\n)
-      end
-
-      # Alternate URLs
-      @collection.alternate.each do |lang, url|
-        str << %(<link rel="alternate" hreflang="#{escape_html(lang)}" href="#{escape_html(url)}">\n)
-      end
-
-      # Hreflang URLs
-      @collection.hreflang.each do |lang, url|
-        str << %(<link rel="alternate" hreflang="#{escape_html(lang)}" href="#{escape_html(url)}">\n)
-      end
-
-      # Pagination
-      if prev = @collection.prev
-        str << %(<link rel="prev" href="#{escape_html(prev)}">\n)
-      end
-
-      if next_url = @collection.next
-        str << %(<link rel="next" href="#{escape_html(next_url)}">\n)
-      end
-    end
-
     private def render_og_tags(str)
-      return if @collection.og.empty?
+      # Add site_name from config if not already present
+      og_tags = @collection.og.dup
+      if @config.site && !og_tags.has_key?("site_name")
+        og_tags["site_name"] = @config.site.not_nil!
+      end
 
-      @collection.og.each do |property, content|
-        case content
+      og_tags.each do |property, value|
+        case value
         when Array(String)
-          content.each do |value|
-            str << %(<meta property="og:#{escape_html(property)}" content="#{escape_html(value)}">\n)
+          value.each do |v|
+            str << %(<meta property="og:#{escape_html(property)}" content="#{escape_html(v)}">\n)
           end
         when String
-          str << %(<meta property="og:#{escape_html(property)}" content="#{escape_html(content)}">\n)
-        end
-      end
-
-      # Add site name from config if not present
-      unless @collection.og.has_key?("site_name")
-        if site = @config.site
-          str << %(<meta property="og:site_name" content="#{escape_html(site)}">\n)
-        end
-      end
-
-      # Add locale if not present
-      unless @collection.og.has_key?("locale")
-        if locale = @collection.locale || @config.default_locale
-          str << %(<meta property="og:locale" content="#{escape_html(locale)}">\n)
+          str << %(<meta property="og:#{escape_html(property)}" content="#{escape_html(value)}">\n)
         end
       end
     end
 
     private def render_twitter_tags(str)
-      return if @collection.twitter.empty?
-
       @collection.twitter.each do |name, content|
         str << %(<meta name="twitter:#{escape_html(name)}" content="#{escape_html(content)}">\n)
       end
     end
 
     private def render_geo_tags(str)
-      return if @collection.geo_tags.empty?
-
       @collection.geo_tags.each do |name, content|
         str << %(<meta name="#{escape_html(name)}" content="#{escape_html(content)}">\n)
       end
     end
 
     private def render_schema_tags(str)
-      str << render_schema(@collection.schema)
+      @collection.schema.each do |property, value|
+        case value
+        when Array(String)
+          value.each do |v|
+            str << %(<meta itemprop="#{escape_html(property)}" content="#{escape_html(v)}">\n)
+          end
+        when String
+          str << %(<meta itemprop="#{escape_html(property)}" content="#{escape_html(value)}">\n)
+        end
+      end
     end
 
     private def render_custom_tags(str)
-      str << render_custom(@collection.custom)
-    end
-
-    private def render_schema(schema : Hash(String, String | Array(String))) : String
-      return "" if schema.empty?
-
-      # Render as microdata meta tags with itemprop
-      schema.map do |property, content|
-        case content
+      @collection.custom.each do |name, value|
+        case value
         when Array(String)
-          content.map do |value|
-            %(<meta itemprop="#{escape_html(property)}" content="#{escape_html(value)}">)
-          end.join("\n")
+          content = value.join(", ")
+          str << %(<meta name="#{escape_html(name)}" content="#{escape_html(content)}">\n)
         when String
-          %(<meta itemprop="#{escape_html(property)}" content="#{escape_html(content)}">)
+          str << %(<meta name="#{escape_html(name)}" content="#{escape_html(value)}">\n)
         end
-      end.join("\n")
-    end
-
-    private def render_custom(custom : Hash(String, String | Array(String))) : String
-      custom.map do |name, content|
-        case content
-        when Array(String)
-          %(<meta name="#{name}" content="#{escape_html(content.join(", "))}">)
-        else
-          %(<meta name="#{name}" content="#{escape_html(content.to_s)}">)
-        end
-      end.join("\n")
+      end
     end
 
     private def build_title
       title = @collection.title
       return nil unless title
 
-      # Apply title limit if configured
-      if limit = @config.title_limit
-        title = apply_title_limit(title, limit)
-      end
+      # Apply title limit first
+      title = apply_limit(title, @config.title_limit) if @config.title_limit
 
       # Add site name if configured
       if site = @config.site
@@ -185,32 +158,15 @@ module Kemal::Meta
       end
     end
 
-    private def build_description
-      description = @collection.description || @config.default_description
-      return nil unless description
+    private def build_keywords(keywords)
+      # Apply keywords limit
+      keywords_str = keywords.join(@config.keywords_separator)
+      keywords_str = apply_limit(keywords_str, @config.keywords_limit) if @config.keywords_limit
 
-      # Apply description limit if configured
-      if limit = @config.description_limit
-        description = description[0, limit] if description.size > limit
-      end
+      # Apply lowercase if configured
+      keywords_str = keywords_str.downcase if @config.keywords_lowercase
 
-      description
-    end
-
-    private def build_keywords
-      keywords = @collection.keywords || @config.default_keywords
-      return nil if keywords.nil? || keywords.empty?
-
-      # Process keywords
-      processed_keywords = keywords.dup
-      processed_keywords = processed_keywords.map(&.downcase) if @config.keywords_lowercase
-
-      # Apply keywords limit if configured
-      if limit = @config.keywords_limit
-        apply_keywords_limit(processed_keywords, limit)
-      else
-        processed_keywords.join(@config.keywords_separator)
-      end
+      keywords_str
     end
 
     private def build_robots_directive
@@ -237,40 +193,18 @@ module Kemal::Meta
       directives.join(", ")
     end
 
+    private def apply_limit(text : String, limit : Int32?)
+      return text unless limit
+      return text if text.size <= limit
+      text[0...limit]
+    end
+
     private def escape_html(text : String)
       text.gsub("&", "&amp;")
         .gsub("<", "&lt;")
         .gsub(">", "&gt;")
-        .gsub("\"", "&quot;")
+        .gsub("/", "&quot;")
         .gsub("'", "&#39;")
-    end
-
-    private def apply_title_limit(title : String, limit : Int32) : String
-      return title if title.size <= limit
-      title[0...limit].rstrip
-    end
-
-    private def apply_keywords_limit(keywords : Array(String), limit : Int32) : String
-      joined = keywords.join(@config.keywords_separator)
-      return joined if joined.size <= limit
-
-      # Trim to fit within limit
-      result = ""
-      keywords.each do |keyword|
-        test_result = result.empty? ? keyword : "#{result}#{@config.keywords_separator}#{keyword}"
-        if test_result.size <= limit
-          result = test_result
-        else
-          break
-        end
-      end
-
-      # If result is still too long, truncate the last keyword
-      if result.size > limit
-        result = result[0, limit].rstrip.chomp(@config.keywords_separator.rstrip)
-      end
-
-      result
     end
   end
 end
