@@ -99,7 +99,7 @@ module Kemal::Meta
         when "alternate"
           case value
           when Hash
-            @alternate = value.transform_values(&.to_s)
+            @alternate = value.transform_keys(&.to_s).transform_values(&.to_s)
           when Nil
             @alternate = {} of String => String
           else
@@ -109,7 +109,7 @@ module Kemal::Meta
         when "hreflang"
           case value
           when Hash
-            @hreflang = value.transform_values(&.to_s)
+            @hreflang = value.transform_keys(&.to_s).transform_values(&.to_s)
           when Nil
             @hreflang = {} of String => String
           else
@@ -128,7 +128,7 @@ module Kemal::Meta
         when "og"
           case value
           when Hash
-            @og = value.transform_values do |v|
+            @og = value.transform_keys(&.to_s).transform_values do |v|
               case v
               when Array
                 v.map(&.to_s).as(String | Array(String))
@@ -146,7 +146,7 @@ module Kemal::Meta
         when "twitter"
           case value
           when Hash
-            @twitter = value.transform_values(&.to_s)
+            @twitter = value.transform_keys(&.to_s).transform_values(&.to_s)
           when Nil
             @twitter = {} of String => String
           else
@@ -167,7 +167,7 @@ module Kemal::Meta
         when "schema"
           case value
           when Hash
-            @schema = value.transform_values do |v|
+            @schema = value.transform_keys(&.to_s).transform_values do |v|
               case v
               when Array
                 v.map(&.to_s).as(String | Array(String))
@@ -181,6 +181,27 @@ module Kemal::Meta
             @schema = {} of String => String | Array(String)
           else
             @schema = {"@type" => value.to_s.as(String | Array(String))}
+          end
+        when "article"
+          # Handle article meta tags as custom tags with article: prefix
+          case value
+          when Hash
+            value.each do |article_key, article_value|
+              case article_value
+              when Array
+                @custom["article:#{article_key}"] = article_value.map(&.to_s).as(String | Array(String))
+              when String
+                @custom["article:#{article_key}"] = article_value.as(String | Array(String))
+              when Nil
+                # Skip nil values
+              else
+                @custom["article:#{article_key}"] = article_value.to_s.as(String | Array(String))
+              end
+            end
+          when Nil
+            # Skip nil values
+          else
+            @custom["article"] = value.to_s.as(String | Array(String))
           end
         else
           # Handle custom meta tags
@@ -204,8 +225,8 @@ module Kemal::Meta
       @description = other.description if other.description
       @keywords = other.keywords if other.keywords
       @charset = other.charset if other.charset
-      @noindex = other.noindex if other.noindex
-      @nofollow = other.nofollow if other.nofollow
+      @noindex = other.noindex if other.noindex != false
+      @nofollow = other.nofollow if other.nofollow != false
       @canonical = other.canonical if other.canonical
       @alternate.merge!(other.alternate)
       @hreflang.merge!(other.hreflang)
@@ -244,6 +265,12 @@ module Kemal::Meta
       # Title validation
       if title = @title
         raise "Title cannot be empty" if title.empty?
+        raise "Title too long (max 60 characters)" if title.size > 60
+      end
+
+      # Description validation
+      if description = @description
+        raise "Description too long (max 160 characters)" if description.size > 160
       end
 
       # URL validation for canonical
@@ -258,14 +285,43 @@ module Kemal::Meta
 
       # Validate hreflang codes
       @hreflang.each do |lang, url|
-        raise "Invalid hreflang code: #{lang}" unless valid_hreflang?(lang)
         raise "Hreflang URL for '#{lang}' must be absolute" unless url.starts_with?("http")
+        # Basic hreflang format validation
+        unless lang.match(/^[a-z]{2}(-[A-Z]{2})?$/) || lang == "x-default"
+          raise "Invalid hreflang code: #{lang}"
+        end
+      end
+
+      # Validate OG tags
+      @og.each do |property, value|
+        case property
+        when "url"
+          if value.is_a?(String) && !value.starts_with?("http")
+            raise "OG URL must be absolute"
+          end
+        when "image"
+          if value.is_a?(String) && !value.starts_with?("http")
+            raise "OG image URL must be absolute"
+          end
+        end
       end
     end
 
-    private def valid_hreflang?(lang : String)
-      # Basic validation for hreflang codes (ISO 639-1 and ISO 3166-1)
-      lang.match(/^[a-z]{2}(-[A-Z]{2})?$/) || lang == "x-default"
+    # Get formatted title with site name
+    def formatted_title(config : Config)
+      return config.site unless @title
+      
+      if config.title_limit && @title.not_nil!.size > config.title_limit
+        truncated = @title.not_nil![0...config.title_limit].strip
+        "#{truncated}#{config.separator}#{config.site}"
+      else
+        "#{@title}#{config.separator}#{config.site}"
+      end
+    end
+
+    # Get robots directive
+    def robots_directive
+      directives = [] of String
     end
   end
 end
