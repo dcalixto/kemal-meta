@@ -203,8 +203,6 @@ module Kemal::Meta
             end
           when Nil
             # Skip nil values
-          else
-            @custom["article"] = value.to_s.as(String | Array(String))
           end
         else
           # Handle custom meta tags
