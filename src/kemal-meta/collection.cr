@@ -140,9 +140,9 @@ module Kemal::Meta
             end
           when Nil
             @og = {} of String => String | Array(String)
-          # ✅ CORREÇÃO: Remover esta linha problemática
-          # else
-          #   @og = {"title" => value.to_s.as(String | Array(String))}
+            # ✅ CORREÇÃO: Remover esta linha problemática
+            # else
+            #   @og = {"title" => value.to_s.as(String | Array(String))}
           end
         when "twitter"
           case value
@@ -150,9 +150,9 @@ module Kemal::Meta
             @twitter = value.transform_keys(&.to_s).transform_values(&.to_s)
           when Nil
             @twitter = {} of String => String
-          # ✅ CORREÇÃO: Remover esta linha problemática
-          # else
-          #   @twitter = {"title" => value.to_s}
+            # ✅ CORREÇÃO: Remover esta linha problemática
+            # else
+            #   @twitter = {"title" => value.to_s}
           end
         when "geo_location"
           case value
@@ -181,9 +181,9 @@ module Kemal::Meta
             end
           when Nil
             @schema = {} of String => String | Array(String)
-          # ✅ CORREÇÃO: Remover esta linha problemática
-          # else
-          #   @schema = {"@type" => value.to_s.as(String | Array(String))}
+            # ✅ CORREÇÃO: Remover esta linha problemática
+            # else
+            #   @schema = {"@type" => value.to_s.as(String | Array(String))}
           end
         when "article"
           # Handle article meta tags as custom tags with article: prefix
@@ -258,7 +258,7 @@ module Kemal::Meta
 
     # Get effective locale (from collection or geo location)
     def effective_locale
-      @locale || @geo_location.try(&.locale)
+      @locale || @geo_location.try(&.locale_or_default)
     end
 
     # Validate meta tags
@@ -311,7 +311,7 @@ module Kemal::Meta
     # Get formatted title with site name
     def formatted_title(config : Config)
       return config.site unless @title
-      
+
       if config.title_limit && @title.not_nil!.size > config.title_limit
         truncated = @title.not_nil![0...config.title_limit].strip
         "#{truncated}#{config.separator}#{config.site}"
@@ -323,7 +323,7 @@ module Kemal::Meta
     # Get robots directive
     def robots_directive
       directives = [] of String
-      
+
       # Handle noindex
       case @noindex
       when true
@@ -333,7 +333,7 @@ module Kemal::Meta
       when Array(String)
         directives.concat(@noindex.as(Array(String)))
       end
-      
+
       # Handle nofollow
       case @nofollow
       when true
@@ -343,9 +343,25 @@ module Kemal::Meta
       when Array(String)
         directives.concat(@nofollow.as(Array(String)))
       end
-      
+
       # Return joined directives or nil if empty
       directives.empty? ? nil : directives.join(", ")
+    end
+
+    # Get all alternate URLs including hreflang
+    def all_alternates
+      @alternate.merge(@hreflang)
+    end
+
+    # Get effective locale (from collection or geo location)
+    def effective_locale
+      @locale || @geo_location.try(&.locale_or_default)
+    end
+
+    # Check if collection has any meta tags
+    def empty?
+      @title.nil? && @description.nil? && @keywords.nil? &&
+        @og.empty? && @twitter.empty? && @custom.empty? && @schema.empty?
     end
   end
 end

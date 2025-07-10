@@ -72,6 +72,11 @@ module Kemal::Meta
       @locale || locale_from_country
     end
 
+    # Alias for compatibility
+    def locale
+      @locale
+    end
+
     private def locale_from_country
       return "en-US" unless country
 
