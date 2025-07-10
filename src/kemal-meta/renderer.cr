@@ -134,7 +134,7 @@ module Kemal::Meta
               str << %(<meta property="#{escape_html(name)}" content="#{escape_html(v)}">\n)
             end
           end
-        # ADICIONE esta condição para lidar com "article" como hash
+          # ADICIONE esta condição para lidar com "article" como hash
         elsif name == "article"
           case value
           when Hash
@@ -239,7 +239,7 @@ module Kemal::Meta
       text.gsub("&", "&amp;")
         .gsub("<", "&lt;")
         .gsub(">", "&gt;")
-        .gsub(""", "&quot;")
+        .gsub("\"", "&quot;")
         .gsub("'", "&#39;")
     end
   end
