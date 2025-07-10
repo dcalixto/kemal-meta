@@ -140,8 +140,9 @@ module Kemal::Meta
             end
           when Nil
             @og = {} of String => String | Array(String)
-          else
-            @og = {"title" => value.to_s.as(String | Array(String))}
+          # ✅ CORREÇÃO: Remover esta linha problemática
+          # else
+          #   @og = {"title" => value.to_s.as(String | Array(String))}
           end
         when "twitter"
           case value
@@ -149,8 +150,9 @@ module Kemal::Meta
             @twitter = value.transform_keys(&.to_s).transform_values(&.to_s)
           when Nil
             @twitter = {} of String => String
-          else
-            @twitter = {"title" => value.to_s}
+          # ✅ CORREÇÃO: Remover esta linha problemática
+          # else
+          #   @twitter = {"title" => value.to_s}
           end
         when "geo_location"
           case value
@@ -179,8 +181,9 @@ module Kemal::Meta
             end
           when Nil
             @schema = {} of String => String | Array(String)
-          else
-            @schema = {"@type" => value.to_s.as(String | Array(String))}
+          # ✅ CORREÇÃO: Remover esta linha problemática
+          # else
+          #   @schema = {"@type" => value.to_s.as(String | Array(String))}
           end
         when "article"
           # Handle article meta tags as custom tags with article: prefix
