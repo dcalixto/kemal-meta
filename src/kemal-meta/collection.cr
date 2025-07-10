@@ -218,6 +218,10 @@ module Kemal::Meta
           end
         end
       end
+
+      # 🔍 DEBUG: Adicione estas linhas no final do método
+      puts "🔍 Final OG tags in collection: #{@og}"
+      puts "🔍 Final Twitter tags in collection: #{@twitter}"
     end
 
     # Merge with another collection

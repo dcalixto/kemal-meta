@@ -103,6 +103,9 @@ module Kemal::Meta
 
       # Render OpenGraph tags
       @collection.og.each do |property, value|
+        # 🔍 DEBUG: Adicione esta linha
+        puts "🔍 Rendering OG: #{property} = #{value}"
+        
         case value
         when String
           str << %(<meta property="og:#{escape_html(property)}" content="#{escape_html(value)}">\n)
@@ -216,7 +219,7 @@ module Kemal::Meta
       text.gsub("&", "&amp;")
         .gsub("<", "&lt;")
         .gsub(">", "&gt;")
-        .gsub("\"", "&quot;")
+        .gsub(""", "&quot;")
         .gsub("'", "&#39;")
     end
   end
