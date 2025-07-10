@@ -18,29 +18,38 @@ module Kemal::Meta
     end
 
     private def render_basic_tags(str)
-      # Charset
+      # Content-Type with charset
       if charset = @collection.charset
-        str << %(<meta charset="#{escape_html(charset)}">\n)
+        str << %(<meta content="text/html; charset=#{escape_html(charset)}" http-equiv="Content-Type">\n)
       end
 
+      # IE compatibility
+      str << %(<meta content="IE=edge" http-equiv="X-UA-Compatible">\n)
+
       # Viewport
-      str << %(<meta name="viewport" content="width=device-width, initial-scale=1.0">\n)
+      str << %(<meta content="width=device-width,initial-scale=1" name="viewport">\n)
 
       # Title
       if title = build_title
         str << %(<title>#{escape_html(title)}</title>\n)
       end
 
+      # Author
+      if author = @collection.custom["author"]?
+        author_content = author.is_a?(Array) ? author.join(", ") : author.to_s
+        str << %(<meta content="#{escape_html(author_content)}" name="author">\n)
+      end
+
       # Description
       if description = @collection.description
         description = apply_limit(description, @config.description_limit)
-        str << %(<meta name="description" content="#{escape_html(description)}">\n)
+        str << %(<meta content="#{escape_html(description)}" name="description">\n)
       end
 
       # Keywords
       if keywords = @collection.keywords
         keywords_str = build_keywords(keywords)
-        str << %(<meta name="keywords" content="#{escape_html(keywords_str)}">\n)
+        str << %(<meta content="#{escape_html(keywords_str)}" name="keywords">\n)
       end
     end
 
@@ -48,38 +57,38 @@ module Kemal::Meta
       # Robots directives
       robots = build_robots_directive
       if !robots.empty?
-        str << %(<meta name="robots" content="#{escape_html(robots)}">\n)
+        str << %(<meta content="#{escape_html(robots)}" name="robots">\n)
       end
     end
 
     private def render_links(str)
       # Canonical
       if canonical = @collection.canonical
-        str << %(<link rel="canonical" href="#{escape_html(canonical)}">\n)
+        str << %(<link href="#{escape_html(canonical)}" rel="canonical">\n)
       end
 
       # Alternate and hreflang
       @collection.all_alternates.each do |lang, url|
-        str << %(<link rel="alternate" hreflang="#{escape_html(lang)}" href="#{escape_html(url)}">\n)
+        str << %(<link href="#{escape_html(url)}" hreflang="#{escape_html(lang)}" rel="alternate">\n)
       end
 
       # Pagination
       if prev = @collection.prev
-        str << %(<link rel="prev" href="#{escape_html(prev)}">\n)
+        str << %(<link href="#{escape_html(prev)}" rel="prev">\n)
       end
 
       if next_url = @collection.next
-        str << %(<link rel="next" href="#{escape_html(next_url)}">\n)
+        str << %(<link href="#{escape_html(next_url)}" rel="next">\n)
       end
 
       # Favicon
       if favicon = @collection.favicon
-        str << %(<link rel="icon" href="#{escape_html(favicon)}">\n)
+        str << %(<link href="#{escape_html(favicon)}" rel="icon">\n)
       end
 
       # Image src
       if image_src = @collection.image_src
-        str << %(<link rel="image_src" href="#{escape_html(image_src)}">\n)
+        str << %(<link href="#{escape_html(image_src)}" rel="image_src">\n)
       end
     end
 
@@ -94,23 +103,23 @@ module Kemal::Meta
         case value
         when Array(String)
           value.each do |v|
-            str << %(<meta property="og:#{escape_html(property)}" content="#{escape_html(v)}">\n)
+            str << %(<meta content="#{escape_html(v)}" property="og:#{escape_html(property)}">\n)
           end
         when String
-          str << %(<meta property="og:#{escape_html(property)}" content="#{escape_html(value)}">\n)
+          str << %(<meta content="#{escape_html(value)}" property="og:#{escape_html(property)}">\n)
         end
       end
     end
 
     private def render_twitter_tags(str)
       @collection.twitter.each do |name, content|
-        str << %(<meta name="twitter:#{escape_html(name)}" content="#{escape_html(content)}">\n)
+        str << %(<meta content="#{escape_html(content)}" name="twitter:#{escape_html(name)}">\n)
       end
     end
 
     private def render_geo_tags(str)
       @collection.geo_tags.each do |name, content|
-        str << %(<meta name="#{escape_html(name)}" content="#{escape_html(content)}">\n)
+        str << %(<meta content="#{escape_html(content)}" name="#{escape_html(name)}">\n)
       end
     end
 
@@ -119,22 +128,25 @@ module Kemal::Meta
         case value
         when Array(String)
           value.each do |v|
-            str << %(<meta itemprop="#{escape_html(property)}" content="#{escape_html(v)}">\n)
+            str << %(<meta content="#{escape_html(v)}" itemprop="#{escape_html(property)}">\n)
           end
         when String
-          str << %(<meta itemprop="#{escape_html(property)}" content="#{escape_html(value)}">\n)
+          str << %(<meta content="#{escape_html(value)}" itemprop="#{escape_html(property)}">\n)
         end
       end
     end
 
     private def render_custom_tags(str)
       @collection.custom.each do |name, value|
+        # Skip author as it's handled in basic tags
+        next if name == "author"
+
         case value
         when Array(String)
           content = value.join(", ")
-          str << %(<meta name="#{escape_html(name)}" content="#{escape_html(content)}">\n)
+          str << %(<meta content="#{escape_html(content)}" name="#{escape_html(name)}">\n)
         when String
-          str << %(<meta name="#{escape_html(name)}" content="#{escape_html(value)}">\n)
+          str << %(<meta content="#{escape_html(value)}" name="#{escape_html(name)}">\n)
         end
       end
     end
@@ -188,6 +200,11 @@ module Kemal::Meta
         directives << @collection.nofollow.as(String)
       when Array(String)
         directives.concat(@collection.nofollow.as(Array(String)))
+      end
+
+      # Add default robots directives if none specified
+      if directives.empty?
+        directives = ["index", "follow", "max-snippet:-1", "max-image-preview:large", "max-video-preview:-1"]
       end
 
       directives.join(", ")

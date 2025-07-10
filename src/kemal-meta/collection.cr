@@ -325,6 +325,29 @@ module Kemal::Meta
     # Get robots directive
     def robots_directive
       directives = [] of String
+      
+      # Handle noindex
+      case @noindex
+      when true
+        directives << "noindex"
+      when String
+        directives << @noindex.as(String)
+      when Array(String)
+        directives.concat(@noindex.as(Array(String)))
+      end
+      
+      # Handle nofollow
+      case @nofollow
+      when true
+        directives << "nofollow"
+      when String
+        directives << @nofollow.as(String)
+      when Array(String)
+        directives.concat(@nofollow.as(Array(String)))
+      end
+      
+      # Return joined directives or nil if empty
+      directives.empty? ? nil : directives.join(", ")
     end
   end
 end
