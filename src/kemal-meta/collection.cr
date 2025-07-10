@@ -347,21 +347,5 @@ module Kemal::Meta
       # Return joined directives or nil if empty
       directives.empty? ? nil : directives.join(", ")
     end
-
-    # Get all alternate URLs including hreflang
-    def all_alternates
-      @alternate.merge(@hreflang)
-    end
-
-    # Get effective locale (from collection or geo location)
-    def effective_locale
-      @locale || @geo_location.try(&.locale_or_default)
-    end
-
-    # Check if collection has any meta tags
-    def empty?
-      @title.nil? && @description.nil? && @keywords.nil? &&
-        @og.empty? && @twitter.empty? && @custom.empty? && @schema.empty?
-    end
   end
 end
