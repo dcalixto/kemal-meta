@@ -46,65 +46,55 @@ module Kemal::Meta
       @created_at = Time.utc
     end
 
-    def set_meta_tags(meta : NamedTuple | Hash)
+    def set_meta_tags(tags : Hash | NamedTuple)
       @updated_at = Time.utc
-
-      meta.each do |key, value|
+      
+      tags.each do |key, value|
+        puts "🔍 Processing key: #{key}, value: #{value.inspect}, type: #{value.class}"
+        
         case key.to_s
         when "title"
-          @title = value.try(&.to_s)
+          @title = value.to_s if value
         when "description"
-          @description = value.try(&.to_s)
+          @description = value.to_s if value
         when "keywords"
           case value
           when Array
             @keywords = value.map(&.to_s)
           when String
-            @keywords = [value]
+            @keywords = [value.to_s]
           when Nil
             @keywords = nil
-          else
-            @keywords = [value.to_s]
           end
         when "charset"
-          @charset = value.try(&.to_s)
+          @charset = value.to_s if value
         when "noindex"
-          case value
-          when Bool
-            @noindex = value
-          when String
-            @noindex = value
-          when Array
-            @noindex = value.map(&.to_s)
-          when Nil
-            @noindex = false
-          else
-            @noindex = value.to_s
-          end
+          @noindex = !!value
         when "nofollow"
           case value
           when Bool
-            @nofollow = value
+            @nofollow = value ? "nofollow" : nil
           when String
             @nofollow = value
-          when Array
-            @nofollow = value.map(&.to_s)
           when Nil
-            @nofollow = false
-          else
-            @nofollow = value.to_s
+            @nofollow = nil
           end
         when "canonical"
-          @canonical = value.try(&.to_s)
+          @canonical = value.to_s if value
+        when "prev"
+          @prev = value.to_s if value
+        when "next"
+          @next = value.to_s if value
+        when "favicon"
+          @favicon = value.to_s if value
+        when "image_src"
+          @image_src = value.to_s if value
         when "alternate"
           case value
           when Hash
             @alternate = value.transform_keys(&.to_s).transform_values(&.to_s)
           when Nil
             @alternate = {} of String => String
-          else
-            # Handle single alternate URL
-            @alternate = {"default" => value.to_s}
           end
         when "hreflang"
           case value
@@ -112,23 +102,14 @@ module Kemal::Meta
             @hreflang = value.transform_keys(&.to_s).transform_values(&.to_s)
           when Nil
             @hreflang = {} of String => String
-          else
-            @hreflang = {"default" => value.to_s}
           end
-        when "locale"
-          @locale = value.try(&.to_s)
-        when "prev"
-          @prev = value.try(&.to_s)
-        when "next"
-          @next = value.try(&.to_s)
-        when "image_src"
-          @image_src = value.try(&.to_s)
-        when "favicon"
-          @favicon = value.try(&.to_s)
         when "og"
+          puts "🔍 Processing OG tags: #{value.inspect}"
           case value
           when Hash
+            puts "🔍 OG value is Hash, processing..."
             @og = value.transform_keys(&.to_s).transform_values do |v|
+              puts "🔍 Transforming OG value: #{v.inspect}"
               case v
               when Array
                 v.map(&.to_s).as(String | Array(String))
@@ -138,27 +119,19 @@ module Kemal::Meta
                 v.to_s.as(String | Array(String))
               end
             end
+            puts "🔍 Final @og after processing: #{@og.inspect}"
           when Nil
             @og = {} of String => String | Array(String)
           end
         when "twitter"
+          puts "🔍 Processing Twitter tags: #{value.inspect}"
           case value
           when Hash
+            puts "🔍 Twitter value is Hash, processing..."
             @twitter = value.transform_keys(&.to_s).transform_values(&.to_s)
+            puts "🔍 Final @twitter after processing: #{@twitter.inspect}"
           when Nil
             @twitter = {} of String => String
-          end
-        when "geo_location"
-          case value
-          when GeoLocation
-            @geo_location = value
-            @geo_tags = value.to_meta_tags
-          when Hash
-            @geo_location = GeoLocation.from_hash(value)
-            @geo_tags = @geo_location.not_nil!.to_meta_tags
-          when Nil
-            @geo_location = nil
-            @geo_tags = {} of String => String
           end
         when "schema"
           case value
@@ -176,43 +149,31 @@ module Kemal::Meta
           when Nil
             @schema = {} of String => String | Array(String)
           end
-        when "article"
-          # Handle article meta tags as custom tags with article: prefix
+        when "geo_location"
           case value
-          when Hash
-            value.each do |article_key, article_value|
-              case article_value
-              when Array
-                @custom["article:#{article_key}"] = article_value.map(&.to_s).as(String | Array(String))
-              when String
-                @custom["article:#{article_key}"] = article_value.as(String | Array(String))
-              when Nil
-                # Skip nil values
-              else
-                @custom["article:#{article_key}"] = article_value.to_s.as(String | Array(String))
-              end
-            end
+          when GeoLocation
+            @geo_location = value
+            update_geo_tags
           when Nil
-            # Skip nil values
+            @geo_location = nil
+            @geo_tags = {} of String => String
           end
         else
-          # Handle custom meta tags
+          # Custom meta tags
           case value
-          when Array
-            @custom[key.to_s] = value.map(&.to_s).as(String | Array(String))
           when String
-            @custom[key.to_s] = value.as(String | Array(String))
+            @custom[key.to_s] = value
+          when Array
+            @custom[key.to_s] = value.map(&.to_s)
           when Nil
-            # Skip nil values for custom tags
+            @custom.delete(key.to_s)
           else
-            @custom[key.to_s] = value.to_s.as(String | Array(String))
+            @custom[key.to_s] = value.to_s
           end
         end
       end
-
-      # 🔍 DEBUG: Adicione estas linhas no final do método
-      puts "🔍 Final OG tags in collection: #{@og}"
-      puts "🔍 Final Twitter tags in collection: #{@twitter}"
+      
+      puts "🔍 Final state - OG: #{@og.inspect}, Twitter: #{@twitter.inspect}"
     end
 
     # Merge with another collection
