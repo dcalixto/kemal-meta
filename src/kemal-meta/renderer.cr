@@ -203,7 +203,7 @@ module Kemal::Meta
       text.gsub("&", "&amp;")
         .gsub("<", "&lt;")
         .gsub(">", "&gt;")
-        .gsub("/", "&quot;")
+        .gsub("\"", "&quot;")
         .gsub("'", "&#39;")
     end
   end
