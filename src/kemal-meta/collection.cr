@@ -49,7 +49,17 @@ module Kemal::Meta
     def set_meta_tags(meta : Hash | NamedTuple)
       @updated_at = Time.utc
 
-      meta.each do |key, value|
+      # CORRIGIDO: Converter NamedTuple para Hash primeiro
+      tags = case meta
+             when NamedTuple
+               meta.to_h
+             when Hash
+               meta
+             else
+               meta.to_h
+             end
+
+      tags.each do |key, value|
         puts "🔍 Processing key: #{key}, value: #{value.inspect}, type: #{value.class}"
 
         case key.to_s
@@ -345,6 +355,12 @@ module Kemal::Meta
 
       # Return joined directives or nil if empty
       directives.empty? ? nil : directives.join(", ")
+    end
+
+    private def update_geo_tags
+      if geo = @geo_location
+        @geo_tags = geo.to_meta_tags
+      end
     end
   end
 end
