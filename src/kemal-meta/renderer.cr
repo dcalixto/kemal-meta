@@ -134,7 +134,6 @@ module Kemal::Meta
               str << %(<meta property="#{escape_html(name)}" content="#{escape_html(v)}">\n)
             end
           end
-          # ADICIONE esta condição para lidar com "article" como hash
         elsif name == "article"
           case value
           when Hash
@@ -150,9 +149,6 @@ module Kemal::Meta
                 str << %(<meta property="article:#{escape_html(prop)}" content="#{escape_html(val.to_s)}">\n)
               end
             end
-          when String
-            # Se for uma string, tenta fazer parse como JSON ou trata como string simples
-            str << %(<meta property="article" content="#{escape_html(value)}">\n)
           end
         end
       end
@@ -182,7 +178,7 @@ module Kemal::Meta
     private def render_custom_tags(str)
       @collection.custom.each do |name, value|
         # Skip article tags as they're handled separately
-        next if name.starts_with?("article:")
+        next if name.starts_with?("article:") || name == "article"
 
         case value
         when String
