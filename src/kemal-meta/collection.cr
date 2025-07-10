@@ -348,9 +348,9 @@ module Kemal::Meta
         directives << "noindex"
       end
 
-      # Handle nofollow
-      if @nofollow
-        directives << @nofollow
+      # Handle nofollow - CORRIGIDO: verificar se não é nil
+      if nofollow_val = @nofollow
+        directives << nofollow_val
       end
 
       # Return joined directives or nil if empty
