@@ -231,8 +231,11 @@ module Kemal::Meta
       end
     end
 
-    private def escape_html(text : String)
-      text.gsub("&", "&amp;")
+    private def escape_html(str : String?) : String
+      return "" if str.nil?
+
+      str.to_s
+        .gsub("&", "&amp;")
         .gsub("<", "&lt;")
         .gsub(">", "&gt;")
         .gsub("\"", "&quot;")

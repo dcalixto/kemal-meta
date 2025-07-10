@@ -49,7 +49,7 @@ module Kemal::Meta
     def set_meta_tags(meta : Hash | NamedTuple)
       @updated_at = Time.utc
 
-      # CORRIGIDO: Converter NamedTuple para Hash primeiro
+      # Convert NamedTuple to Hash first
       tags = case meta
              when NamedTuple
                meta.to_h
@@ -90,7 +90,6 @@ module Kemal::Meta
             @nofollow = nil
           end
         when "robots"
-          # Handle robots meta tag
           @nofollow = value.to_s if value
         when "canonical"
           @canonical = value.to_s if value
@@ -106,6 +105,8 @@ module Kemal::Meta
           case value
           when Hash
             @alternate = value.transform_keys(&.to_s).transform_values(&.to_s)
+          when NamedTuple
+            @alternate = value.to_h.transform_keys(&.to_s).transform_values(&.to_s)
           when Nil
             @alternate = {} of String => String
           end
@@ -113,6 +114,8 @@ module Kemal::Meta
           case value
           when Hash
             @hreflang = value.transform_keys(&.to_s).transform_values(&.to_s)
+          when NamedTuple
+            @hreflang = value.to_h.transform_keys(&.to_s).transform_values(&.to_s)
           when Nil
             @hreflang = {} of String => String
           end
@@ -132,11 +135,27 @@ module Kemal::Meta
                    when "og_image"
                      "image"
                    when "og"
-                     # Handle nested hash
+                     # Handle nested hash or NamedTuple
                      case value
                      when Hash
                        puts "🔍 OG value is Hash, processing..."
                        @og = value.transform_keys(&.to_s).transform_values do |v|
+                         puts "🔍 Transforming OG value: #{v.inspect}"
+                         case v
+                         when Array
+                           v.map(&.to_s).as(String | Array(String))
+                         when String
+                           v.as(String | Array(String))
+                         else
+                           v.to_s.as(String | Array(String))
+                         end
+                       end
+                       puts "🔍 Final @og after processing: #{@og.inspect}"
+                       next
+                     when NamedTuple
+                       puts "🔍 OG value is NamedTuple, converting to Hash..."
+                       hash_value = value.to_h
+                       @og = hash_value.transform_keys(&.to_s).transform_values do |v|
                          puts "🔍 Transforming OG value: #{v.inspect}"
                          case v
                          when Array
@@ -176,11 +195,17 @@ module Kemal::Meta
                         when "twitter_image"
                           "image"
                         when "twitter"
-                          # Handle nested hash
+                          # Handle nested hash or NamedTuple
                           case value
                           when Hash
                             puts "🔍 Twitter value is Hash, processing..."
                             @twitter = value.transform_keys(&.to_s).transform_values(&.to_s)
+                            puts "🔍 Final @twitter after processing: #{@twitter.inspect}"
+                            next
+                          when NamedTuple
+                            puts "🔍 Twitter value is NamedTuple, converting to Hash..."
+                            hash_value = value.to_h
+                            @twitter = hash_value.transform_keys(&.to_s).transform_values(&.to_s)
                             puts "🔍 Final @twitter after processing: #{@twitter.inspect}"
                             next
                           when Nil
@@ -196,10 +221,44 @@ module Kemal::Meta
             @twitter[twitter_key] = value.to_s
             puts "🔍 Set Twitter[#{twitter_key}] = #{value.to_s}"
           end
+        when "article"
+          # Handle article meta tags
+          case value
+          when Hash
+            value.each do |prop, val|
+              case val
+              when Array
+                @custom["article:#{prop}"] = val.map(&.to_s)
+              else
+                @custom["article:#{prop}"] = val.to_s
+              end
+            end
+          when NamedTuple
+            value.to_h.each do |prop, val|
+              case val
+              when Array
+                @custom["article:#{prop}"] = val.map(&.to_s)
+              else
+                @custom["article:#{prop}"] = val.to_s
+              end
+            end
+          end
         when "schema"
           case value
           when Hash
             @schema = value.transform_keys(&.to_s).transform_values do |v|
+              case v
+              when Array
+                v.map(&.to_s).as(String | Array(String))
+              when String
+                v.as(String | Array(String))
+              else
+                v.to_s.as(String | Array(String))
+              end
+            end
+          when NamedTuple
+            hash_value = value.to_h
+            @schema = hash_value.transform_keys(&.to_s).transform_values do |v|
               case v
               when Array
                 v.map(&.to_s).as(String | Array(String))
