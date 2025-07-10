@@ -104,7 +104,7 @@ module Kemal::Meta
       # Render OpenGraph tags
       @collection.og.each do |property, value|
         # 🔍 DEBUG: Adicione esta linha
-        puts "🔍 Rendering OG: #{property} = #{value}"
+        # puts "🔍 Rendering OG: #{property} = #{value}"
 
         case value
         when String

@@ -120,7 +120,7 @@ module Kemal::Meta
             @hreflang = {} of String => String
           end
         when "og", "og_title", "og_description", "og_type", "og_url", "og_image"
-          puts "🔍 Processing OG tags: #{key} = #{value.inspect}"
+          # puts "🔍 Processing OG tags: #{key} = #{value.inspect}"
 
           # Handle individual OG properties
           og_key = case key.to_s
@@ -138,9 +138,9 @@ module Kemal::Meta
                      # Handle nested hash or NamedTuple
                      case value
                      when Hash
-                       puts "🔍 OG value is Hash, processing..."
+                       #  puts "🔍 OG value is Hash, processing..."
                        @og = value.transform_keys(&.to_s).transform_values do |v|
-                         puts "🔍 Transforming OG value: #{v.inspect}"
+                         #  puts "🔍 Transforming OG value: #{v.inspect}"
                          case v
                          when Array
                            v.map(&.to_s).as(String | Array(String))
@@ -150,13 +150,13 @@ module Kemal::Meta
                            v.to_s.as(String | Array(String))
                          end
                        end
-                       puts "🔍 Final @og after processing: #{@og.inspect}"
+                       #  puts "🔍 Final @og after processing: #{@og.inspect}"
                        next
                      when NamedTuple
-                       puts "🔍 OG value is NamedTuple, converting to Hash..."
+                       #  puts "🔍 OG value is NamedTuple, converting to Hash..."
                        hash_value = value.to_h
                        @og = hash_value.transform_keys(&.to_s).transform_values do |v|
-                         puts "🔍 Transforming OG value: #{v.inspect}"
+                         #  puts "🔍 Transforming OG value: #{v.inspect}"
                          case v
                          when Array
                            v.map(&.to_s).as(String | Array(String))
@@ -166,7 +166,7 @@ module Kemal::Meta
                            v.to_s.as(String | Array(String))
                          end
                        end
-                       puts "🔍 Final @og after processing: #{@og.inspect}"
+                       #  puts "🔍 Final @og after processing: #{@og.inspect}"
                        next
                      when Nil
                        @og = {} of String => String | Array(String)
@@ -179,10 +179,10 @@ module Kemal::Meta
 
           if og_key && value
             @og[og_key] = value.to_s.as(String | Array(String))
-            puts "🔍 Set OG[#{og_key}] = #{value.to_s}"
+            # puts "🔍 Set OG[#{og_key}] = #{value.to_s}"
           end
         when "twitter", "twitter_card", "twitter_title", "twitter_description", "twitter_image"
-          puts "🔍 Processing Twitter tags: #{key} = #{value.inspect}"
+          # puts "🔍 Processing Twitter tags: #{key} = #{value.inspect}"
 
           # Handle individual Twitter properties
           twitter_key = case key.to_s
@@ -198,15 +198,15 @@ module Kemal::Meta
                           # Handle nested hash or NamedTuple
                           case value
                           when Hash
-                            puts "🔍 Twitter value is Hash, processing..."
+                            # puts "🔍 Twitter value is Hash, processing..."
                             @twitter = value.transform_keys(&.to_s).transform_values(&.to_s)
-                            puts "🔍 Final @twitter after processing: #{@twitter.inspect}"
+                            # puts "🔍 Final @twitter after processing: #{@twitter.inspect}"
                             next
                           when NamedTuple
-                            puts "🔍 Twitter value is NamedTuple, converting to Hash..."
+                            # puts "🔍 Twitter value is NamedTuple, converting to Hash..."
                             hash_value = value.to_h
                             @twitter = hash_value.transform_keys(&.to_s).transform_values(&.to_s)
-                            puts "🔍 Final @twitter after processing: #{@twitter.inspect}"
+                            # puts "🔍 Final @twitter after processing: #{@twitter.inspect}"
                             next
                           when Nil
                             @twitter = {} of String => String
@@ -219,7 +219,7 @@ module Kemal::Meta
 
           if twitter_key && value
             @twitter[twitter_key] = value.to_s
-            puts "🔍 Set Twitter[#{twitter_key}] = #{value.to_s}"
+            # puts "🔍 Set Twitter[#{twitter_key}] = #{value.to_s}"
           end
         when "article"
           # Handle article meta tags
@@ -295,7 +295,7 @@ module Kemal::Meta
         end
       end
 
-      puts "🔍 Final state - OG: #{@og.inspect}, Twitter: #{@twitter.inspect}"
+      # puts "🔍 Final state - OG: #{@og.inspect}, Twitter: #{@twitter.inspect}"
     end
 
     # Merge with another collection
