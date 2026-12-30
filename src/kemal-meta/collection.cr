@@ -1,5 +1,13 @@
+require "log"
+
 module Kemal::Meta
   class Collection
+    # Logger do shard. Usado em `debug` para o rastreio de tags: fica fora do
+    # stdout em produção (LOG_LEVEL=info) e, quando ligado, sai pelo pipeline
+    # estruturado da aplicação — antes era um `puts` incondicional por tag, que
+    # enchia o log de produção e escapava do formatter/LOG_LEVEL.
+    Log = ::Log.for("kemal-meta")
+
     # Basic meta tags
     property title : String? = nil
     property description : String? = nil
@@ -60,7 +68,7 @@ module Kemal::Meta
              end
 
       tags.each do |key, value|
-        puts "🔍 Processing key: #{key}, value: #{value.inspect}, type: #{value.class}"
+        Log.debug { "Processing key: #{key}, value: #{value.inspect}, type: #{value.class}" }
 
         case key.to_s
         when "title"
